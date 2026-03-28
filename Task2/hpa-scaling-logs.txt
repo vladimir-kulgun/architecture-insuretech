@@ -1,0 +1,62 @@
+=========================================================
+  HPA Scaling Log — Task2 InsureTech
+  Date: 2026-03-28
+  Load tool: locust --users 500 --spawn-rate 50 --run-time 180s
+  Target: http://172.23.120.70:30249
+=========================================================
+
+Cluster:   minikube v1.37.0, Kubernetes v1.34.0
+Namespace: insuretech
+HPA:       insuretech-app-hpa
+           min=1, max=10, target=memory 80%
+           memory request per pod = 15Mi → threshold = 12Mi (80%)
+
+---------------------------------------------------------
+  TIMELINE
+---------------------------------------------------------
+
+[17:01:45] memory:  66%/80%   replicas: 1   (load ramping up)
+[17:02:01] memory:  66%/80%   replicas: 1
+[17:02:16] memory:  66%/80%   replicas: 1
+[17:02:31] memory:  66%/80%   replicas: 1
+[17:02:47] memory: 117%/80%   replicas: 1   <- threshold exceeded!
+[17:03:02] memory: 117%/80%   replicas: 2   *** SCALE UP: 1 -> 2 ***
+[17:03:17] memory: 117%/80%   replicas: 2
+[17:03:33] memory: 117%/80%   replicas: 2
+[17:03:48] memory:  64%/80%   replicas: 2   <- load distributed, utilisation drops
+[17:04:03] memory:  64%/80%   replicas: 2
+[17:04:19] memory:  64%/80%   replicas: 2
+[17:04:34] memory:  64%/80%   replicas: 2
+
+---------------------------------------------------------
+  SCALE EVENT (kubectl get events -n insuretech)
+---------------------------------------------------------
+
+Normal   SuccessfulRescale   horizontalpodautoscaler/insuretech-app-hpa
+         New size: 2; reason: memory resource utilization (percentage of request) above target
+
+Normal   ScalingReplicaSet   deployment/insuretech-app
+         Scaled up replica set insuretech-app-b855848c8 from 1 to 2
+
+---------------------------------------------------------
+  FINAL STATE (kubectl get hpa,pods -n insuretech)
+---------------------------------------------------------
+
+NAME                 REFERENCE                   TARGETS           MINPODS  MAXPODS  REPLICAS  AGE
+insuretech-app-hpa   Deployment/insuretech-app   memory: 64%/80%   1        10       2         22m
+
+NAME                               READY   STATUS    RESTARTS   AGE
+insuretech-app-b855848c8-6fmkr     1/1     Running   0          22m   <- original pod
+insuretech-app-b855848c8-vzljs     1/1     Running   0          2m6s  <- added by HPA
+
+---------------------------------------------------------
+  CONCLUSION
+---------------------------------------------------------
+
+HPA scaled the deployment from 1 to 2 replicas when memory utilization
+exceeded the 80% threshold (117% peak observed under 500-user load).
+After adding the second replica, memory utilization dropped to 64%
+as load was distributed between two pods.
+
+Scale-down stabilizationWindowSeconds: 300 (5-min cooldown prevents flapping).
+=========================================================
