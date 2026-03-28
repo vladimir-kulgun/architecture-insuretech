@@ -179,6 +179,17 @@
           <mxGeometry x="620" y="880" width="230" height="30" as="geometry"/>
         </mxCell>
 
+        <!-- ===== PgBouncer (connection pooler, между App и Data зонами) ===== -->
+        <mxCell id="pgbouncer-grp" value="" style="group" vertex="1" connectable="0" parent="1">
+          <mxGeometry x="395" y="1163" width="270" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="pgbouncer-bg" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d6b656;fontSize=10;fontStyle=1;" vertex="1" parent="pgbouncer-grp">
+          <mxGeometry width="270" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="pgbouncer-lbl" value="PgBouncer (YC built-in) — transaction pool mode" style="text;html=1;align=center;verticalAlign=middle;fontSize=10;" vertex="1" parent="pgbouncer-grp">
+          <mxGeometry width="270" height="24" as="geometry"/>
+        </mxCell>
+
         <!-- ===== SECURITY GROUP: Data zone ===== -->
         <mxCell id="sg-data" value="Security Group: Data zone (зона данных)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#FF0000;strokeWidth=1;dashed=1;fontSize=11;fontStyle=1;verticalAlign=top;spacingTop=3;" vertex="1" parent="1">
           <mxGeometry x="40" y="1190" width="1020" height="310" as="geometry"/>
@@ -241,9 +252,58 @@
           <mxGeometry x="0" y="60" width="170" height="50" as="geometry"/>
         </mxCell>
 
-        <!-- RPO note -->
-        <mxCell id="rpo-lbl" value="Backup каждые 15 мин → RPO ≤ 15 мин | Автофейловер → RTO &lt; 10 мин" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;align=center;" vertex="1" parent="1">
-          <mxGeometry x="330" y="1390" width="560" height="30" as="geometry"/>
+        <!-- Patroni badge over PostgreSQL cluster -->
+        <mxCell id="patroni-badge" value="⚙️ Patroni + etcd (HA framework, YC Managed)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="330" y="1210" width="560" height="22" as="geometry"/>
+        </mxCell>
+
+        <!-- Sync replication label update: explicit synchronous_commit=on -->
+        <!-- Async replication label update: read replica async -->
+
+        <!-- Object Storage for WAL + Backups -->
+        <mxCell id="obs-backup-grp" value="" style="group" vertex="1" connectable="0" parent="1">
+          <mxGeometry x="60" y="1490" width="240" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="obs-backup-bg" style="vsdxID=5;fillColor=none;gradientColor=none;shape=stencil(vVPLEoIgFP0aljgEVuPa6j+YRGUica6U9vdhUKk4LWzG3X0cOPdcOIilTclrgShpDOiLaGVmSsQOiFJZlQKksRFiR8TSXIMoQN+qzOU175F9dNX3/obOnSP9CUoeLktIFL8KJ4flcLZN8NhtRJiDwxsf7VwhQHjAhniCDvNONhi04UbqakSuOBQCWy6cK16MWk0rRB2U/XRKVgMlSRwl+1nyhWI+s0+Xs4KYgNvPtlBKuJvVniX4En+9yfxWVpDx2yc2+Bosl0o5fw77U0PakjMzOz4B);strokeColor=#5282ff;spacingTop=-3;spacingBottom=-3;spacingLeft=-3;spacingRight=-3;points=[];labelBackgroundColor=none;rounded=0;html=1;whiteSpace=wrap;container=0;" vertex="1" parent="obs-backup-grp">
+          <mxGeometry width="240" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="obs-backup-icon" value="" style="shape=image;verticalLabelPosition=bottom;verticalAlign=top;imageAspect=0;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDMyIDMyIiBmaWxsPSJub25lIj4KPHBhdGggZD0iTTAgMTZDMCA3LjE2MzQ0IDcuMTYzNDQgMCAxNiAwVjBDMjQuODM2NiAwIDMyIDcuMTYzNDQgMzIgMTZWMTZDMzIgMjQuODM2NiAyNC44MzY2IDMyIDE2IDMyVjMyQzcuMTYzNDQgMzIgMCAyNC44MzY2IDAgMTZWMTZaIiBmaWxsPSIjNTI4MkZGIi8+CjxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNMjIgOEMyMiA3LjQgMjEuNiA3IDIxIDdIMTFDMTAuNCA3IDEwIDcuNCAxMCA4VjEwSDIyVjhaTTIzIDEyQzIzIDExLjQgMjIuNiAxMSAyMiAxMUgxMEM5LjQgMTEgOSAxMS40IDkgMTJWMTRIMjNWMTJaTTkgMTVIMjNDMjMuNSAxNSAyNCAxNS40IDI0IDE2VjIyQzI0IDIyLjYgMjMuNiAyMyAyMyAyM0g5QzguNCAyMyA4IDIyLjYgOCAyMlYxNkM4IDE1LjQgOC40IDE1IDkgMTVaIiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4=;container=0;" vertex="1" parent="obs-backup-grp">
+          <mxGeometry x="105" y="10" width="30" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="obs-backup-lbl" value="Object Storage&#xa;WAL-архив + Base backups&#xa;Retention: 7 дней" style="verticalAlign=top;align=center;fillColor=none;gradientColor=none;strokeColor=none;html=1;fontSize=10;" vertex="1" parent="obs-backup-grp">
+          <mxGeometry x="0" y="48" width="240" height="45" as="geometry"/>
+        </mxCell>
+
+        <!-- WAL archiving arrow: Master → Object Storage (Backups) -->
+        <mxCell id="e-wal" value="WAL archive ~5 мин" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#0066CC;fontSize=9;fontColor=#0066CC;" edge="1" source="pg-master-grp" target="obs-backup-grp" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Daily backup arrow: Master → Object Storage -->
+        <mxCell id="e-backup" value="Full backup ежедневно 02:00" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#0066CC;fontSize=9;fontColor=#0066CC;" edge="1" source="pg-sync-grp" target="obs-backup-grp" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Update e9: Apps write via PgBouncer -->
+        <!-- Namespaces → PgBouncer → Master (write) -->
+        <mxCell id="e-pgb-write" value="TCP 6432 (write)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" source="pgbouncer-grp" target="pg-master-grp" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <!-- PgBouncer → Read Replica (read) -->
+        <mxCell id="e-pgb-read" value="TCP 6432 (read)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;" edge="1" source="pgbouncer-grp" target="pg-read-grp" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <!-- K8s namespaces → PgBouncer -->
+        <mxCell id="e-ns1-pgb" value="SQL" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" source="ns1-grp" target="pgbouncer-grp" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e-ns2-pgb" value="SQL" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" source="ns2-grp" target="pgbouncer-grp" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- RPO note (updated) -->
+        <mxCell id="rpo-lbl" value="RPO_факт = 5 мин (WAL archive) ✅ | RTO_факт = 15-30 мин (restore 50GB + WAL replay) ✅" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;align=center;" vertex="1" parent="1">
+          <mxGeometry x="330" y="1605" width="560" height="22" as="geometry"/>
         </mxCell>
 
         <!-- ===== EXTERNAL: Страховые компании ===== -->
@@ -305,15 +365,7 @@
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
 
-        <!-- Namespaces → PostgreSQL Master (write) -->
-        <mxCell id="e9" value="TCP 5432 (запись)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" source="ns1-grp" target="pg-master-grp" parent="1">
-          <mxGeometry relative="1" as="geometry"/>
-        </mxCell>
-
-        <!-- Namespaces → Read Replica (read) -->
-        <mxCell id="e10" value="TCP 5432 (чтение)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;" edge="1" source="ns2-grp" target="pg-read-grp" parent="1">
-          <mxGeometry relative="1" as="geometry"/>
-        </mxCell>
+        <!-- Namespaces → PgBouncer → PostgreSQL (теперь через PgBouncer, см. e-ns1-pgb, e-ns2-pgb, e-pgb-write, e-pgb-read) -->
 
         <!-- PostgreSQL replication -->
         <mxCell id="e11" value="sync replication" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#b85450;" edge="1" source="pg-master-grp" target="pg-sync-grp" parent="1">
@@ -371,6 +423,14 @@
         <!-- ===== HEALTH CHECKS: Redis ===== -->
         <mxCell id="hc-redis" value="✓ HC: PING (YC Managed Redis)&#xa;Failover: автоматический (Sentinel mode)" style="text;html=1;strokeColor=#b85450;fillColor=#f8cecc;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;rounded=1;fontSize=9;whiteSpace=wrap;" vertex="1" parent="1">
           <mxGeometry x="60" y="1430" width="240" height="42" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== COMMENT: DB Configuration ===== -->
+        <mxCell id="db-comment" value="&lt;b&gt;🗄️ Конфигурация БД: Patroni cluster&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Топология:&lt;/b&gt;&lt;br&gt;• Master (AZ1) — все записи&lt;br&gt;• Sync Replica (AZ2) — синхронная репликация, hot standby&lt;br&gt;• Read Replica (AZ2) — асинхронная, только чтение&lt;br&gt;&lt;br&gt;&lt;b&gt;Репликация:&lt;/b&gt;&lt;br&gt;Master → Sync Replica: synchronous_commit = remote_apply&lt;br&gt;→ Master ждёт подтверждения от replica, RPO = 0&lt;br&gt;Master → Read Replica: async (replication lag ~мс)&lt;br&gt;→ Снятие read-нагрузки с master&lt;br&gt;&lt;br&gt;&lt;b&gt;Patroni failover (DCS: etcd):&lt;/b&gt;&lt;br&gt;1. Master не обновляет lease в etcd &amp;gt; 30с&lt;br&gt;2. Sync replica выигрывает leader election&lt;br&gt;3. pg_promote() → новый master&lt;br&gt;4. PgBouncer переключает соединения&lt;br&gt;5. Старый master rejoins как replica (pg_rewind)&lt;br&gt;Failover time: ~30-60с&lt;br&gt;&lt;br&gt;&lt;b&gt;Резервное копирование:&lt;/b&gt;&lt;br&gt;• WAL archiving → Object Storage каждые ~5 мин&lt;br&gt;• Full base backup ежедневно в 02:00&lt;br&gt;• PITR: restore к любой точке за 7 дней&lt;br&gt;• Restore 50GB: ~15-30 мин&lt;br&gt;&lt;br&gt;&lt;b&gt;PgBouncer (transaction pool):&lt;/b&gt;&lt;br&gt;• Встроен в YC Managed PostgreSQL&lt;br&gt;• Порт 6432, pool_mode = transaction&lt;br&gt;• Абсорбирует reconnect при failover&lt;br&gt;• Write → Master, Read → Read Replica&lt;br&gt;&lt;br&gt;RPO_факт = 5 мин ✅ (требование: 15 мин)&lt;br&gt;RTO_факт = 15-30 мин ✅ (требование: 45 мин)" style="text;html=1;strokeColor=#b85450;fillColor=#f8cecc;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=8;spacingBottom=8;rounded=1;fontSize=11;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="1190" width="380" height="510" as="geometry"/>
+        </mxCell>
+        <mxCell id="db-comment-edge" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#b85450;exitX=0;exitY=0.1;exitDx=0;exitDy=0;" edge="1" source="db-comment" target="pg-master-grp" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
         </mxCell>
 
         <!-- ===== COMMENT: K8s deployment decision ===== -->
