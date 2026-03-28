@@ -390,6 +390,55 @@
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
 
+        <!-- ===== ACTIVE-ACTIVE: стрелки нормального трафика к обоим AZ ===== -->
+        <!-- Метка "50%" на стрелке ALB → AZ1 -->
+        <mxCell id="alb-az1-pct" value="~50% (Active)" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;fontColor=#006600;fontStyle=1;" vertex="1" connectable="0" parent="e6">
+          <mxGeometry x="-0.2" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <!-- Метка "50%" на стрелке ALB → AZ2 -->
+        <mxCell id="alb-az2-pct" value="~50% (Active)" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;fontColor=#006600;fontStyle=1;" vertex="1" connectable="0" parent="e7">
+          <mxGeometry x="-0.2" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ===== FAILOVER SCENARIO на уровне клиента ===== -->
+        <!-- Шаг 1: клиент делает запрос -->
+        <mxCell id="fo-step1" value="1️⃣ Клиент отправляет запрос" style="text;html=1;strokeColor=none;fillColor=none;align=center;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="145" width="220" height="20" as="geometry"/>
+        </mxCell>
+
+        <!-- Стрелка от браузера к CDN/ALB — с обозначением retry -->
+        <mxCell id="fo-retry" value="retry: 3× (100ms→200ms→400ms backoff)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#FF8000;strokeWidth=1;fontSize=9;fontColor=#FF8000;" edge="1" source="browser-grp" target="cdn-grp" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== FAILOVER COMMENT ===== -->
+        <mxCell id="fo-comment" value="&lt;b&gt;⚡ Стратегия failover: Active-Active&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Нормальный режим:&lt;/b&gt;&lt;br&gt;ALB равномерно распределяет трафик между AZ1 и AZ2 (~50%/50%). Обе зоны активны одновременно.&lt;br&gt;&lt;br&gt;&lt;b&gt;Сценарий: AZ1 упала&lt;/b&gt;&lt;br&gt;t=0s — поды AZ1 перестают отвечать на /healthz&lt;br&gt;t=20s — ALB исключает AZ1 (2 HC × 10s)&lt;br&gt;t=20s — 100% трафика → AZ2, клиент не замечает сбоя&lt;br&gt;RTO = &lt;b&gt;~20 сек&lt;/b&gt; (требование: 45 мин ✅)&lt;br&gt;&lt;br&gt;&lt;b&gt;Сценарий: PostgreSQL Master упал&lt;/b&gt;&lt;br&gt;t=0s — Patroni фиксирует недоступность&lt;br&gt;t=30s — sync replica (AZ2) → promoted to master&lt;br&gt;t=60s — PgBouncer переключается на новый master&lt;br&gt;RPO = &lt;b&gt;0&lt;/b&gt; (sync replication ✅)&lt;br&gt;&lt;br&gt;&lt;b&gt;На уровне клиента:&lt;/b&gt;&lt;br&gt;• ALB скрывает failover от клиента&lt;br&gt;• In-flight запросы: retry 3× (100→200→400 мс)&lt;br&gt;• Circuit Breaker: при 5 ошибках за 10с → open state&lt;br&gt;&lt;br&gt;&lt;b&gt;Почему не Active-Passive:&lt;/b&gt;&lt;br&gt;Warm standby требует переключения DNS/LB (~1-5 мин) и простаивающих ресурсов. Active-Active даёт RTO = секунды и вдвое больше capacity под нагрузкой." style="text;html=1;strokeColor=#FF8000;fillColor=#fff3e0;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=8;spacingBottom=8;rounded=1;fontSize=11;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="1170" width="380" height="480" as="geometry"/>
+        </mxCell>
+        <mxCell id="fo-comment-edge1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#FF8000;exitX=0;exitY=0.15;exitDx=0;exitDy=0;" edge="1" source="fo-comment" target="alb-grp" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="fo-comment-edge2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#FF8000;exitX=0;exitY=0.45;exitDx=0;exitDy=0;" edge="1" source="fo-comment" target="pg-sync-grp" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Active-Active badge на каждой AZ -->
+        <mxCell id="aa-badge-az1" value="● ACTIVE" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;fontStyle=1;fontColor=#006600;" vertex="1" parent="1">
+          <mxGeometry x="260" y="706" width="90" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="aa-badge-az2" value="● ACTIVE" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;fontStyle=1;fontColor=#006600;" vertex="1" parent="1">
+          <mxGeometry x="750" y="706" width="90" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- Failover badge на PostgreSQL Sync Replica -->
+        <mxCell id="fo-badge-pg" value="⚡ HOT STANDBY → auto-promote" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=9;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="1367" width="220" height="22" as="geometry"/>
+        </mxCell>
+
       </root>
     </mxGraphModel>
   </diagram>
