@@ -41,7 +41,7 @@ spec:
 
       containers:
       - name: app
-        image: insuretech/test-app:1.0.0
+        image: ghcr.io/yandex-practicum/scaletestapp:latest
         ports:
         - name: http
           containerPort: 8080
@@ -56,21 +56,13 @@ spec:
             cpu: 500m
             memory: 512Mi
 
-        # Startup Probe: даём поду время запуститься (до 5 мин)
-        # без этого Liveness сразу убьёт медленно стартующий под
-        startupProbe:
-          httpGet:
-            path: /health/live
-            port: 8080
-          failureThreshold: 30
-          periodSeconds: 10
-
         # Liveness Probe: под завис — перезапустить
+        # GET / — единственный нон-метрик эндпоинт приложения
         livenessProbe:
           httpGet:
-            path: /health/live
+            path: /
             port: 8080
-          initialDelaySeconds: 0
+          initialDelaySeconds: 5
           periodSeconds: 10
           timeoutSeconds: 5
           failureThreshold: 3
@@ -78,7 +70,7 @@ spec:
         # Readiness Probe: под не готов — убрать из балансировки (Endpoints)
         readinessProbe:
           httpGet:
-            path: /health/ready
+            path: /
             port: 8080
           initialDelaySeconds: 5
           periodSeconds: 5
