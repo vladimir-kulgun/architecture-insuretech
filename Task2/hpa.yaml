@@ -1,0 +1,52 @@
+---
+# HorizontalPodAutoscaler — масштабирование по двум метрикам одновременно:
+#   1. Memory utilization  — предотвращает OOM-перезапуски (Часть 1)
+#   2. http_requests_per_second — реагирует на рост трафика (Часть 2)
+#
+# HPA срабатывает, когда ЛЮБАЯ из метрик превышает target.
+#
+# Требует:
+#   - metrics-server          (для memory)          → minikube addons enable metrics-server
+#   - prometheus-adapter      (для RPS)             → helm install prometheus-adapter
+#   - Prometheus + scraping   (источник метрики)    → kube-prometheus-stack + ServiceMonitor
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: insuretech-app-hpa
+  namespace: insuretech
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: insuretech-app
+
+  minReplicas: 1
+  maxReplicas: 10
+
+  metrics:
+
+  # Метрика 1: Memory (Часть 1)
+  # 80% × 15Mi request = 12Mi — порог на под
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80
+
+  # Метрика 2: RPS на под (Часть 2)
+  # Источник: rate(http_requests_total[2m]) через prometheus-adapter
+  # Цель: не более 10 req/s на один под
+  #
+  # Расчёт реплик:
+  #   < 10 RPS → 1 реплика (minReplicas)
+  #     30 RPS → 3 реплики
+  #     50 RPS → 5 реплик
+  #    100 RPS → 10 реплик (maxReplicas)
+  - type: Pods
+    pods:
+      metric:
+        name: http_requests_per_second
+      target:
+        type: AverageValue
+        averageValue: "10"    # 10 запросов/сек на под

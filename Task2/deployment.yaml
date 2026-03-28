@@ -1,0 +1,55 @@
+---
+# Deployment тестового приложения
+# Приложение предоставляет:
+#   GET /        — возвращает идентификатор пода
+#   GET /metrics — метрики в формате Prometheus (http_requests_total)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: insuretech-app
+  namespace: insuretech
+  labels:
+    app: insuretech-app
+spec:
+  replicas: 1                         # начальное количество реплик
+  selector:
+    matchLabels:
+      app: insuretech-app
+  template:
+    metadata:
+      labels:
+        app: insuretech-app
+    spec:
+      containers:
+      - name: app
+        image: ghcr.io/yandex-practicum/scaletestapp:latest
+        ports:
+        - name: http
+          containerPort: 8080
+          protocol: TCP
+
+        resources:
+          requests:
+            cpu: 100m
+            memory: 15Mi
+          limits:
+            cpu: 200m
+            memory: 30Mi          # малый лимит — HPA масштабирует до OOM
+
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3

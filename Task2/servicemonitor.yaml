@@ -1,0 +1,26 @@
+---
+# ServiceMonitor указывает Prometheus-оператору, откуда собирать метрики.
+# Prometheus будет scrape-ить /metrics каждые 15 секунд.
+#
+# Требует: kube-prometheus-stack (или prometheus-operator) в namespace monitoring.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: insuretech-app
+  namespace: monitoring          # namespace, где развёрнут Prometheus
+  labels:
+    # Этот label должен совпадать с selector в объекте Prometheus
+    release: kube-prometheus-stack
+spec:
+  # Выбираем Service по label в namespace insuretech
+  namespaceSelector:
+    matchNames:
+    - insuretech
+  selector:
+    matchLabels:
+      app: insuretech-app
+  endpoints:
+  - port: http                   # имя порта из Service
+    path: /metrics
+    interval: 15s                # частота сбора метрик
+    scrapeTimeout: 10s

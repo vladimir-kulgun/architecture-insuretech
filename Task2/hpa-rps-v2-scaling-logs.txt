@@ -1,0 +1,79 @@
+=========================================================
+  HPA RPS Scaling Log — hpa-rps.yaml (Часть 2)
+  Date: 2026-03-28
+  Load: locust --users 500 --spawn-rate 50 --run-time 180s
+  Baseline: 1 replica, 0.3 req/s (в покое)
+=========================================================
+
+HPA: insuretech-app-hpa
+  manifest:  hpa-rps.yaml
+  metric:    http_requests_per_second (custom.metrics.k8s.io/v1beta1)
+  source:    rate(http_requests_total[2m]) via prometheus-adapter
+  target:    10 req/s per pod (AverageValue)
+  min/max:   1 / 10 replicas
+  scaleUp:   stabilization 60s, max(100% or +4 pods) per 60s
+  scaleDown: stabilization 300s, -1 pod per 120s
+
+---------------------------------------------------------
+  TIMELINE (нагрузка 500 пользователей, spawn-rate 50/s)
+---------------------------------------------------------
+
+Время     Реплики  Метрика (req/s на под)  Событие
+--------  -------  ----------------------  ----------------------------------
+18:01:57      1      7.8                   нагрузка нарастает
+18:02:13      1     31.5                   RPS растёт
+18:02:28      1     55.0                   RPS растёт
+18:02:44      1     78.6                   RPS растёт
+18:02:59      1    102.6                   RPS превышает порог (>10/pod)
+18:03:15      4    126.5    *** SCALE UP: 1 -> 4 ***
+18:03:31      5     50.1    *** SCALE UP: 4 -> 5 ***  (нагрузка начала распределяться)
+18:03:46      5     33.4
+18:04:02      5     33.4
+18:04:17      8     33.5    *** SCALE UP: 5 -> 8 ***
+18:04:33     10     28.0    *** SCALE UP: 8 -> 10 *** (maxReplicas достигнут)
+18:04:48     10     16.8    нагрузка распределена по 10 подам
+18:05:04     10     15.5    RPS на под снижается
+18:05:19     10     13.2    нагрузка завершается
+
+---------------------------------------------------------
+  SCALE EVENTS (kubectl get events -n insuretech)
+---------------------------------------------------------
+
+SuccessfulRescale  New size:  4; reason: pods metric http_requests_per_second above target
+SuccessfulRescale  New size:  5; reason: pods metric http_requests_per_second above target
+SuccessfulRescale  New size:  8; reason: pods metric http_requests_per_second above target
+SuccessfulRescale  New size: 10; reason: pods metric http_requests_per_second above target
+
+---------------------------------------------------------
+  FINAL STATE (kubectl get hpa,pods -n insuretech)
+---------------------------------------------------------
+
+NAME                 REFERENCE                   TARGETS     MINPODS  MAXPODS  REPLICAS
+insuretech-app-hpa   Deployment/insuretech-app   10829m/10   1        10       10
+
+PODS (все Running):
+insuretech-app-b855848c8-6fmkr   1/1  Running  83m   <- оригинальный под
+insuretech-app-b855848c8-l4ntr   1/1  Running  2m44s <- добавлен HPA
+insuretech-app-b855848c8-cf8gl   1/1  Running  2m44s <- добавлен HPA
+insuretech-app-b855848c8-8q9tr   1/1  Running  2m44s <- добавлен HPA
+insuretech-app-b855848c8-vk7fh   1/1  Running  2m29s <- добавлен HPA
+insuretech-app-b855848c8-8lx6l   1/1  Running  104s  <- добавлен HPA
+insuretech-app-b855848c8-vcft8   1/1  Running  104s  <- добавлен HPA
+insuretech-app-b855848c8-rr4rp   1/1  Running  104s  <- добавлен HPA
+insuretech-app-b855848c8-dz8sw   1/1  Running  89s   <- добавлен HPA
+insuretech-app-b855848c8-6bmw9   1/1  Running  89s   <- добавлен HPA
+
+---------------------------------------------------------
+  ВЫВОД
+---------------------------------------------------------
+
+HPA выполнил каскадное масштабирование:
+  1 -> 4 -> 5 -> 8 -> 10 реплик за ~3.5 минуты
+
+Триггер: pods metric http_requests_per_second above target (10 req/s/pod)
+Пик нагрузки: 126.5 req/s на под при 1 реплике
+После масштабирования до 10 реплик: 10.8 req/s на под (у порога target)
+
+scaleDown после теста: -1 под / 120s с окном стабилизации 300s
+(медленное уменьшение предотвращает флаппинг при кратких спадах нагрузки)
+=========================================================

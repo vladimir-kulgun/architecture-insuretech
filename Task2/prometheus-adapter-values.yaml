@@ -1,0 +1,29 @@
+# Values для helm-установки prometheus-adapter.
+# Содержит правило преобразования http_requests_total → http_requests_per_second.
+#
+# Установка:
+#   helm upgrade --install prometheus-adapter prometheus-community/prometheus-adapter \
+#     --namespace monitoring \
+#     -f prometheus-adapter-values.yaml
+
+prometheus:
+  url: http://kube-prometheus-stack-prometheus.monitoring.svc
+  port: 9090
+
+rules:
+  default: false
+  custom:
+    # http_requests_total → http_requests_per_second
+    # rate() вычисляет скорость за последние 2 минуты.
+    # HPA использует эту метрику как "запросов в секунду на под".
+    - seriesQuery: 'http_requests_total{namespace!="",pod!=""}'
+      resources:
+        overrides:
+          namespace:
+            resource: namespace
+          pod:
+            resource: pod
+      name:
+        matches: "^(.*)_total$"
+        as: "${1}_per_second"
+      metricsQuery: 'rate(<<.Series>>{<<.LabelMatchers>>}[2m])'

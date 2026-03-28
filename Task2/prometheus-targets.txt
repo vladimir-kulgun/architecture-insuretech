@@ -1,0 +1,35 @@
+=========================================================
+  Prometheus Web UI — Status > Targets
+  http://localhost:9090/targets
+  Timestamp: 2026-03-28T15:45
+=========================================================
+
+Открыть в браузере: http://localhost:9090/targets
+Команда для доступа: kubectl port-forward svc/kube-prometheus-stack-prometheus -n monitoring 9090:9090
+
+---------------------------------------------------------
+  TARGET GROUP: insuretech-app (ServiceMonitor)
+---------------------------------------------------------
+
+Job:            serviceMonitor/monitoring/insuretech-app/0
+Namespace:      insuretech
+Scrape URL:     http://<pod-ip>:8080/metrics
+Interval:       15s
+Timeout:        10s
+Status:         UP (все поды)
+
+Активных targets (pods): 6
+
+  pod                                  | scrapeUrl                  | health | lastScrape
+  -------------------------------------|----------------------------|--------|---------------------------
+  insuretech-app-b855848c8-6fmkr       | http://10.244.0.7:8080/metrics  | UP | 2026-03-28T15:43:20Z
+  insuretech-app-b855848c8-c2kzf       | http://10.244.0.15:8080/metrics | UP | 2026-03-28T15:43:10Z
+  insuretech-app-b855848c8-db5g8       | http://10.244.0.17:8080/metrics | UP | 2026-03-28T15:43:20Z
+  insuretech-app-b855848c8-kdxn6       | http://10.244.0.19:8080/metrics | UP | 2026-03-28T15:43:18Z
+  insuretech-app-b855848c8-l7x47       | http://10.244.0.16:8080/metrics | UP | 2026-03-28T15:45:12Z
+  insuretech-app-b855848c8-p6kql       | http://10.244.0.21:8080/metrics | UP | 2026-03-28T15:43:11Z
+
+  (4 дополнительных пода завершили работу после окончания нагрузочного теста)
+
+Source: kubectl port-forward + curl http://127.0.0.1:9090/api/v1/targets?state=active
+=========================================================

@@ -1,0 +1,76 @@
+=========================================================
+  HPA RPS Scaling Log — Task2 Part 2 InsureTech
+  Date: 2026-03-28
+  Load: locust --users 500 --spawn-rate 50 --run-time 150s
+  Target: http://172.23.120.70:30249
+=========================================================
+
+HPA metrics:
+  - memory:                   80% averageUtilization (metrics-server)
+  - http_requests_per_second: 10  AverageValue       (prometheus-adapter)
+
+Custom metric pipeline:
+  scaletestapp /metrics
+    --> Prometheus (ServiceMonitor, 15s interval)
+    --> prometheus-adapter (rate(http_requests_total[2m]))
+    --> Custom Metrics API (custom.metrics.k8s.io/v1beta1)
+    --> HPA
+
+---------------------------------------------------------
+  TIMELINE (под нагрузкой 500 users)
+---------------------------------------------------------
+
+[17:29:58] memory: 45%/80%,  16731m/10   replicas: 10  (уже масштабировано)
+[17:30:13] memory: 45%/80%,  16752m/10   replicas: 10
+[17:30:28] memory: 45%/80%,  15347m/10   replicas: 10  (RPS снижается по мере масштабирования)
+[17:30:44] memory: 45%/80%,  13014m/10   replicas: 10
+[17:30:59] memory: 52%/80%,  10663m/10   replicas: 10
+[17:31:14] memory: 52%/80%,   8319m/10   replicas: 10
+[17:31:30] memory: 52%/80%,   5951m/10   replicas: 10
+[17:31:45] memory: 52%/80%,   3594m/10   replicas: 10
+[17:32:00] memory: 58%/80%,   1246m/10   replicas: 10
+[17:32:16] memory: 58%/80%,    297m/10   replicas: 10  (нагрузка завершена, RPS упал)
+
+---------------------------------------------------------
+  SCALE EVENTS (kubectl get events -n insuretech)
+---------------------------------------------------------
+
+4m46s  SuccessfulRescale  New size: 2;  reason: memory resource utilization (percentage of request) above target
+4m31s  SuccessfulRescale  New size: 4;  reason: pods metric http_requests_per_second above target
+4m16s  SuccessfulRescale  New size: 6;  reason: pods metric http_requests_per_second above target
+4m1s   SuccessfulRescale  New size: 9;  reason: pods metric http_requests_per_second above target
+3m46s  SuccessfulRescale  New size: 10; reason: pods metric http_requests_per_second above target
+
+---------------------------------------------------------
+  FINAL STATE
+---------------------------------------------------------
+
+NAME                 REFERENCE                   TARGETS                    MINPODS  MAXPODS  REPLICAS  AGE
+insuretech-app-hpa   Deployment/insuretech-app   memory: 58%/80%, 301m/10   1        10       10        49m
+
+PODS (10 running):
+insuretech-app-b855848c8-6fmkr   1/1   Running   0   50m   <- original
+insuretech-app-b855848c8-bz2j8   1/1   Running   0   4m1s  <- added by HPA (RPS)
+insuretech-app-b855848c8-c2kzf   1/1   Running   0   4m1s
+insuretech-app-b855848c8-db5g8   1/1   Running   0   4m46s
+insuretech-app-b855848c8-dwvzg   1/1   Running   0   4m16s
+insuretech-app-b855848c8-kdxn6   1/1   Running   0   4m16s
+insuretech-app-b855848c8-kg6zg   1/1   Running   0   4m1s
+insuretech-app-b855848c8-l7x47   1/1   Running   0   4m31s
+insuretech-app-b855848c8-p6kql   1/1   Running   0   4m31s
+insuretech-app-b855848c8-qwgh4   1/1   Running   0   3m46s
+
+---------------------------------------------------------
+  CONCLUSION
+---------------------------------------------------------
+
+HPA выполнил каскадное масштабирование 1 -> 2 -> 4 -> 6 -> 9 -> 10 реплик
+за ~60 секунд под нагрузкой 500 пользователей.
+
+Масштабирование запустилось сначала по памяти (memory > 80%),
+затем продолжилось по RPS (http_requests_per_second > 10/pod),
+что позволило быстро достичь maxReplicas=10.
+
+При RPS=16752m (16.7 req/s/pod) HPA вычислил: ceil(16.7/10) x pods -> +реплики.
+После достижения 10 реплик нагрузка на под упала до ~297m (0.3 req/s) < порога.
+=========================================================

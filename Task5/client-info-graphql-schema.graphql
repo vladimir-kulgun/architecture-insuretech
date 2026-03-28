@@ -1,0 +1,122 @@
+# ════════════════════════════════════════════════════════════════════
+#  GraphQL Schema — client-info service
+#  Источник: Swagger v1.0.0  (api.client-service.com/v1)
+#
+#  REST API покрывается тремя запросами:
+#
+#    REST-операция                       │ GraphQL-эквивалент
+#    ────────────────────────────────────┼───────────────────────────
+#    GET /clients/{id}                   │ Query.client(id)
+#    GET /clients/{id}/documents         │ Client.documents
+#    GET /clients/{id}/relatives         │ Client.relatives
+#
+#  Все три операции покрываются одним запросом Query.client.
+#  Потребитель указывает только нужные поля — лишние резолверы
+#  не вызываются.
+# ════════════════════════════════════════════════════════════════════
+
+
+# ── Scalar ───────────────────────────────────────────────────────────
+# В Swagger issueDate / expiryDate объявлены как type: string.
+# Date — типизированный скаляр с валидацией формата ISO 8601.
+# Ошибка формата фиксируется на уровне схемы, до бизнес-логики.
+scalar Date
+
+
+# ════════════════════════════════════════════════════════════════════
+#  СУЩНОСТИ (entity types)
+# ════════════════════════════════════════════════════════════════════
+
+# ── Document ─────────────────────────────────────────────────────────
+# Источник: definitions/Document
+#
+# Swagger-поле │ GraphQL-поле  │ Изменение
+# ─────────────┼───────────────┼──────────────────────────────────────
+# id           │ id: ID!       │ string → ID (семантика идентификатора)
+# type         │ type: String  │ без изменений; возможный enum — см. ниже
+# number       │ number: String│ без изменений
+# issueDate    │ issueDate: Date│ string → Date (типизация)
+# expiryDate   │ expiryDate: Date│ string → Date (типизация)
+#
+# Примечание: поле type в Swagger задано как string без ограничений.
+# Когда бизнес зафиксирует список значений, String заменяется на enum:
+#   enum DocumentType { PASSPORT DRIVER_LICENSE INN SNILS ... }
+# Это единственное изменение схемы, обратно совместимое для клиентов.
+type Document {
+  id:         ID!
+  type:       String   # "PASSPORT" | "DRIVER_LICENSE" | "INN" | …
+  number:     String
+  issueDate:  Date
+  expiryDate: Date
+}
+
+
+# ── Relative ──────────────────────────────────────────────────────────
+# Источник: definitions/Relative
+#
+# Swagger-поле   │ GraphQL-поле          │ Изменение
+# ───────────────┼───────────────────────┼────────────────────────────
+# id             │ id: ID!               │ string → ID
+# relationType   │ relationType: String  │ без изменений; возможный enum
+# name           │ name: String          │ без изменений
+# age            │ age: Int              │ без изменений
+#
+# Примечание: relationType в Swagger — string без ограничений.
+# Будущий enum: SPOUSE | PARENT | CHILD | SIBLING | OTHER
+type Relative {
+  id:           ID!
+  relationType: String   # "SPOUSE" | "PARENT" | "CHILD" | …
+  name:         String
+  age:          Int
+}
+
+
+# ── Client ────────────────────────────────────────────────────────────
+# Источник: definitions/Client  +  два REST-ресурса /documents и /relatives
+#
+# Swagger-поле  │ GraphQL-поле           │ Изменение
+# ──────────────┼────────────────────────┼───────────────────────────
+# id            │ id: ID!                │ string → ID
+# name          │ name: String           │ без изменений
+# age           │ age: Int               │ без изменений
+# —             │ documents: [Document!] │ NEW: был GET /clients/{id}/documents
+# —             │ relatives: [Relative!] │ NEW: был GET /clients/{id}/relatives
+#
+# documents и relatives — вложенные поля, а не отдельные ресурсы.
+# Резолвер поля вызывается только если поле указано в запросе.
+# Если потребитель не запросил documents — запрос к БД не выполняется.
+type Client {
+  id:        ID!
+  name:      String
+  age:       Int
+
+  # Покрывает GET /clients/{id}/documents
+  documents: [Document!]
+
+  # Покрывает GET /clients/{id}/relatives
+  relatives: [Relative!]
+}
+
+
+# ════════════════════════════════════════════════════════════════════
+#  ЗАПРОСЫ (queries)
+# ════════════════════════════════════════════════════════════════════
+
+type Query {
+
+  # Покрывает все три REST GET-операции через выбор полей:
+  #
+  #   REST: GET /clients/{id}
+  #   GQL:  { client(id: "42") { id name age } }
+  #
+  #   REST: GET /clients/{id}/documents
+  #   GQL:  { client(id: "42") { documents { type number expiryDate } } }
+  #
+  #   REST: GET /clients/{id}/relatives
+  #   GQL:  { client(id: "42") { relatives { relationType name } } }
+  #
+  #   Все три сразу (невозможно в REST без 3 запросов):
+  #   GQL:  { client(id: "42") { name documents { type } relatives { name } } }
+  client(id: ID!): Client
+
+}
