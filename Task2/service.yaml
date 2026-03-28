@@ -1,0 +1,20 @@
+---
+# Service для доступа к приложению
+# Тип NodePort позволяет получить внешний URL через:
+#   minikube service insuretech-app --url
+apiVersion: v1
+kind: Service
+metadata:
+  name: insuretech-app
+  namespace: insuretech
+  labels:
+    app: insuretech-app
+spec:
+  selector:
+    app: insuretech-app
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8080
+    protocol: TCP
+  type: NodePort

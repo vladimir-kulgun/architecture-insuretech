@@ -11,7 +11,7 @@ metadata:
   labels:
     app: insuretech-app
 spec:
-  replicas: 2                         # начальное количество реплик (= minReplicas в HPA)
+  replicas: 1                         # начальное количество реплик
   selector:
     matchLabels:
       app: insuretech-app
@@ -19,26 +19,7 @@ spec:
     metadata:
       labels:
         app: insuretech-app
-      annotations:
-        # Prometheus будет scrape-ить /metrics автоматически через эти аннотации
-        prometheus.io/scrape: "true"
-        prometheus.io/path: "/metrics"
-        prometheus.io/port: "8080"
     spec:
-      # PodAntiAffinity: реплики разносятся по разным зонам доступности
-      affinity:
-        podAntiAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-          - weight: 100
-            podAffinityTerm:
-              labelSelector:
-                matchExpressions:
-                - key: app
-                  operator: In
-                  values:
-                  - insuretech-app
-              topologyKey: topology.kubernetes.io/zone
-
       containers:
       - name: app
         image: ghcr.io/yandex-practicum/scaletestapp:latest
@@ -47,17 +28,14 @@ spec:
           containerPort: 8080
           protocol: TCP
 
-        # Лимиты ресурсов — HPA масштабирует до того, как поды упадут по OOM
         resources:
           requests:
             cpu: 100m
-            memory: 128Mi
+            memory: 15Mi
           limits:
-            cpu: 500m
-            memory: 512Mi
+            cpu: 200m
+            memory: 30Mi          # малый лимит — HPA масштабирует до OOM
 
-        # Liveness Probe: под завис — перезапустить
-        # GET / — единственный нон-метрик эндпоинт приложения
         livenessProbe:
           httpGet:
             path: /
@@ -67,7 +45,6 @@ spec:
           timeoutSeconds: 5
           failureThreshold: 3
 
-        # Readiness Probe: под не готов — убрать из балансировки (Endpoints)
         readinessProbe:
           httpGet:
             path: /
@@ -76,22 +53,3 @@ spec:
           periodSeconds: 5
           timeoutSeconds: 3
           failureThreshold: 3
-
----
-# Service для доступа к поду изнутри кластера
-apiVersion: v1
-kind: Service
-metadata:
-  name: insuretech-app
-  namespace: insuretech
-  labels:
-    app: insuretech-app
-spec:
-  selector:
-    app: insuretech-app
-  ports:
-  - name: http
-    port: 80
-    targetPort: 8080
-    protocol: TCP
-  type: ClusterIP

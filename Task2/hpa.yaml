@@ -1,17 +1,11 @@
 ---
-# HorizontalPodAutoscaler для тестового приложения InsureTech.
+# HorizontalPodAutoscaler — масштабирование по утилизации памяти.
 #
-# Масштабирование по трём метрикам одновременно:
-#   1. CPU utilization          — реагирует на вычислительную нагрузку
-#   2. Memory utilization       — предотвращает OOM-перезапуски
-#   3. http_requests_per_second — реагирует на входящую нагрузку раньше,
-#                                  чем успевают вырасти CPU/memory
+# При среднем потреблении памяти >= 80% от request (15Mi) добавляются реплики.
+# 80% × 15Mi = 12Mi — порог срабатывания на под.
 #
-# HPA срабатывает, когда ЛЮБАЯ из метрик превышает target.
-#
-# Требует:
-#   - metrics-server (для CPU/memory)
-#   - prometheus-adapter (для http_requests_per_second)
+# Требует metrics-server:
+#   minikube addons enable metrics-server
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
@@ -23,75 +17,13 @@ spec:
     kind: Deployment
     name: insuretech-app
 
-  minReplicas: 2    # минимум 2 реплики — всегда Multi-AZ, нет SPOF
-  maxReplicas: 10   # потолок: 10 × 500m CPU = 5 vCPU суммарно
+  minReplicas: 1
+  maxReplicas: 10
 
   metrics:
-
-  # Метрика 1: CPU
-  # Цель: держать среднюю загрузку CPU не выше 70%.
-  # При 100 RPS и 10 RPS/pod target → 10 подов.
-  - type: Resource
-    resource:
-      name: cpu
-      target:
-        type: Utilization
-        averageUtilization: 70
-
-  # Метрика 2: Memory
-  # Цель: масштабироваться ДО того, как поды упадут по OOM.
-  # 80% от limit (512Mi) = ~410Mi → добавить реплику.
   - type: Resource
     resource:
       name: memory
       target:
         type: Utilization
-        averageUtilization: 80
-
-  # Метрика 3: RPS на под (кастомная метрика из Prometheus)
-  # Источник: rate(http_requests_total[2m]) через prometheus-adapter.
-  # Цель: не более 10 req/s на один под.
-  #
-  # Расчёт количества реплик при разной нагрузке:
-  #   10 RPS  → ceil(10/10)  = 1 → minReplicas=2
-  #   30 RPS  → ceil(30/10)  = 3 реплики
-  #   50 RPS  → ceil(50/10)  = 5 реплик
-  #   100 RPS → ceil(100/10) = 10 реплик (= maxReplicas)
-  - type: Pods
-    pods:
-      metric:
-        name: http_requests_per_second
-      target:
-        type: AverageValue
-        averageValue: "10"   # 10 запросов/сек на под
-
-  # Поведение масштабирования
-  behavior:
-    scaleUp:
-      # Окно стабилизации при масштабировании вверх: 60 сек.
-      # Не реагировать на кратковременные всплески (< 1 мин).
-      stabilizationWindowSeconds: 60
-      policies:
-      # Разрешить удвоение количества подов каждые 60 секунд.
-      # Позволяет быстро нарасти при резком росте нагрузки.
-      - type: Percent
-        value: 100
-        periodSeconds: 60
-      # Не добавлять более 4 подов за раз (защита от overshooting).
-      - type: Pods
-        value: 4
-        periodSeconds: 60
-      # Применяется максимальный из подходящих policy.
-      selectPolicy: Max
-
-    scaleDown:
-      # Окно стабилизации при масштабировании вниз: 5 мин.
-      # Защита от "флаппинга" — резкого уменьшения при кратком спаде нагрузки.
-      stabilizationWindowSeconds: 300
-      policies:
-      # Убирать не более 1 пода каждые 2 минуты.
-      # Плавное уменьшение, не создающее резких провалов производительности.
-      - type: Pods
-        value: 1
-        periodSeconds: 120
-      selectPolicy: Min
+        averageUtilization: 80    # 80% от memory request (15Mi) = 12Mi на под
