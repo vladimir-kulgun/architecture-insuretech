@@ -426,6 +426,49 @@
           </mxCell>
         </object>
 
+        <!-- ═══════════════════════════════════════════════
+             FAULT-TOLERANCE PATTERNS
+             Легенда: RL=Rate Limiting  CB=Circuit Breaker
+                      R=Retry           T=Timeout
+        ══════════════════════════════════════════════════ -->
+
+        <!-- ── Web → core-app (REST POST /osago/applications) ── -->
+        <!-- Rate Limiting: защита core-app от burst 2500 пользователей -->
+        <mxCell id="ft-rl-web-core" value="Rate Limiting" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E67E22;fontColor=#ffffff;strokeColor=#D35400;fontSize=9;fontStyle=1;arcSize=30;" vertex="1" parent="1">
+          <mxGeometry x="740" y="325" width="110" height="22" as="geometry" />
+        </mxCell>
+        <!-- Timeout: браузер не ждёт ответа бесконечно (≤10 сек) -->
+        <mxCell id="ft-t-web-core" value="Timeout" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#7D6608;fontColor=#ffffff;strokeColor=#6E2F1A;fontSize=9;fontStyle=1;arcSize=30;" vertex="1" parent="1">
+          <mxGeometry x="740" y="352" width="110" height="22" as="geometry" />
+        </mxCell>
+
+        <!-- ── core-app → Web (SSE stream) ── -->
+        <!-- Timeout: core-app закрывает SSE-соединение через 65 сек
+             (60 сек бизнес-окно + 5 сек буфер) при отсутствии complete -->
+        <mxCell id="ft-t-sse" value="Timeout" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#7D6608;fontColor=#ffffff;strokeColor=#6E2F1A;fontSize=9;fontStyle=1;arcSize=30;" vertex="1" parent="1">
+          <mxGeometry x="420" y="371" width="110" height="22" as="geometry" />
+        </mxCell>
+
+        <!-- ── osago-aggregator → Системы СК (REST polling) ── -->
+        <!-- Timeout: каждый poll-вызов ≤5 сек; итоговое окно ≤60 сек -->
+        <mxCell id="ft-t-agg-sk" value="Timeout" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#7D6608;fontColor=#ffffff;strokeColor=#6E2F1A;fontSize=9;fontStyle=1;arcSize=30;" vertex="1" parent="1">
+          <mxGeometry x="1155" y="450" width="110" height="22" as="geometry" />
+        </mxCell>
+        <!-- Retry: повторный poll при сетевой ошибке (в рамках 60 сек) -->
+        <mxCell id="ft-r-agg-sk" value="Retry" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2980B9;fontColor=#ffffff;strokeColor=#1F618D;fontSize=9;fontStyle=1;arcSize=30;" vertex="1" parent="1">
+          <mxGeometry x="1155" y="477" width="110" height="22" as="geometry" />
+        </mxCell>
+        <!-- Circuit Breaker: если СК стабильно не отвечает — прекращаем
+             попытки, сразу публикуем osago.offer.timeout -->
+        <mxCell id="ft-cb-agg-sk" value="Circuit Breaker" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C0392B;fontColor=#ffffff;strokeColor=#922B21;fontSize=9;fontStyle=1;arcSize=30;" vertex="1" parent="1">
+          <mxGeometry x="1155" y="504" width="110" height="22" as="geometry" />
+        </mxCell>
+
+        <!-- ── PATTERN LEGEND ── -->
+        <mxCell id="ft-legend" value="&lt;b&gt;Паттерны отказоустойчивости&lt;/b&gt;&lt;br&gt;&lt;font color=&apos;#E67E22&apos;&gt;■&lt;/font&gt; Rate Limiting — ограничение RPS на входе&lt;br&gt;&lt;font color=&apos;#7D6608&apos;&gt;■&lt;/font&gt; Timeout — ограничение времени ожидания&lt;br&gt;&lt;font color=&apos;#2980B9&apos;&gt;■&lt;/font&gt; Retry — повтор при временных ошибках&lt;br&gt;&lt;font color=&apos;#C0392B&apos;&gt;■&lt;/font&gt; Circuit Breaker — изоляция падающего партнёра" style="text;html=1;strokeColor=#AAAAAA;fillColor=#F8F8F8;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=1;fontSize=10;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="455" y="960" width="340" height="90" as="geometry" />
+        </mxCell>
+
       </root>
     </mxGraphModel>
   </diagram>
