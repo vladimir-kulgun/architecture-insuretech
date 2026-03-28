@@ -114,8 +114,16 @@
         <mxCell id="k8s-cluster-icon" value="" style="shape=image;verticalLabelPosition=bottom;verticalAlign=top;imageAspect=0;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDMyIDMyIiBmaWxsPSJub25lIj4mI3hhOzxwYXRoIGQ9Ik0wIDE2QzAgNy4xNjM0NCA3LjE2MzQ0IDAgMTYgMFYwQzI0LjgzNjYgMCAzMiA3LjE2MzQ0IDMyIDE2VjE2QzMyIDI0LjgzNjYgMjQuODM2NiAzMiAxNiAzMlYzMkM3LjE2MzQ0IDMyIDAgMjQuODM2NiAwIDE2VjE2WiIgZmlsbD0iIzUyODJGRiIvPiYjeGE7PHBhdGggZD0iTTExLjk5NSAyNEw3LjAwMDk4IDE3LjczOEw4Ljc4MTk4IDkuOTI3TDE2IDYuNDUzTDIzLjIxOCA5LjkyOEwyNC45OTkgMTcuNzM5TDIwLjAwNSAyNEgxMS45OTVaTTIwIDEzLjE5NkwxNS45OTkgMTAuODk5TDEyIDEzLjE5NlYxOC4xTDE2IDIwLjQwMUwyMCAxOC4xVjEzLjE5NlpNMTguNzggMTMuODk2SDE4Ljc4N0wxNiAxNS40OTlMMTMuMjE0IDEzLjg5NUgxMy4yMTlMMTUuOTk5IDEyLjI5OUwxOC43OCAxMy44OTZaIiBmaWxsPSJ3aGl0ZSIvPiYjeGE7PC9zdmc+;container=0;" vertex="1" parent="k8s-cluster-grp">
           <mxGeometry x="476" y="20" width="28" height="28" as="geometry"/>
         </mxCell>
-        <mxCell id="k8s-cluster-lbl" value="Managed Kubernetes (Multi-AZ)" style="verticalAlign=top;align=center;fillColor=none;gradientColor=none;strokeColor=none;html=1;fontSize=12;fontStyle=1;" vertex="1" parent="k8s-cluster-grp">
-          <mxGeometry x="300" y="55" width="380" height="25" as="geometry"/>
+        <mxCell id="k8s-cluster-lbl" value="Yandex Managed Kubernetes — один растянутый кластер (Multi-AZ)" style="verticalAlign=top;align=center;fillColor=none;gradientColor=none;strokeColor=none;html=1;fontSize=12;fontStyle=1;" vertex="1" parent="k8s-cluster-grp">
+          <mxGeometry x="200" y="55" width="580" height="25" as="geometry"/>
+        </mxCell>
+
+        <!-- Node Group labels inside AZs -->
+        <mxCell id="ng1-lbl" value="Node Group AZ1&#xa;(worker nodes)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;align=center;" vertex="1" parent="1">
+          <mxGeometry x="130" y="860" width="160" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="ng2-lbl" value="Node Group AZ2&#xa;(worker nodes)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;align=center;" vertex="1" parent="1">
+          <mxGeometry x="720" y="860" width="160" height="40" as="geometry"/>
         </mxCell>
 
         <!-- ===== AVAILABILITY ZONE 1 ===== -->
@@ -322,6 +330,15 @@
 
         <!-- K8s → Monitoring -->
         <mxCell id="e14" value="метрики / логи" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#0000FF;" edge="1" source="k8s-cluster-grp" target="monitoring-grp" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== COMMENT: K8s deployment decision ===== -->
+        <mxCell id="k8s-comment-box" value="&lt;b&gt;💡 Решение: один растянутый кластер (stretched cluster)&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Почему не два независимых кластера:&lt;/b&gt;&lt;br&gt;• Оба AZ в одном регионе YC (ru-central1) — latency &amp;lt; 2 мс, etcd работает стабильно&lt;br&gt;• Нативный PodAntiAffinity распределяет поды по зонам автоматически&lt;br&gt;• При отказе AZ1 K8s scheduler сам перемещает поды в AZ2 — не нужны внешние инструменты&lt;br&gt;• Один CI/CD pipeline, один kubectl-контекст — меньше операционной нагрузки&lt;br&gt;• Yandex Managed K8s управляет control plane с SLA 99.95%&lt;br&gt;&lt;br&gt;&lt;b&gt;Когда выбрать два независимых кластера:&lt;/b&gt;&lt;br&gt;• Мультирегиональный деплой (Москва + Новосибирск) — высокая latency для etcd&lt;br&gt;• Требования регулятора к полной изоляции площадок&lt;br&gt;&lt;br&gt;&lt;b&gt;Конфигурация:&lt;/b&gt; один кластер, две Node Group (по одной в каждой AZ).&lt;br&gt;PodAntiAffinity: topologyKey=topology.kubernetes.io/zone" style="text;html=1;strokeColor=#6c8ebf;fillColor=#dae8fc;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=8;spacingBottom=8;rounded=1;fontSize=11;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="400" width="380" height="290" as="geometry"/>
+        </mxCell>
+        <!-- Arrow from comment to K8s cluster -->
+        <mxCell id="k8s-comment-edge" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#6c8ebf;exitX=0;exitY=0.5;exitDx=0;exitDy=0;" edge="1" source="k8s-comment-box" target="k8s-cluster-grp" parent="1">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
 
