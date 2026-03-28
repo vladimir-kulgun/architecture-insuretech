@@ -1,336 +1,66 @@
 # ════════════════════════════════════════════════════════
 #  GraphQL Schema — client-info service
-#  Задача 5: замена множественных REST-ресурсов на GraphQL
+#  Проектируется на основе Swagger-контракта v1.0.0
 #
-#  Проблема REST-подхода:
-#    — карточка клиента ≈ 500 атрибутов в 10+ объектах
-#    — при REST потребитель делает N запросов (по одному на объект)
-#    — ни один ресурс не возвращает всё сразу (слишком большой payload)
+#  Исходный REST API (3 ресурса):
+#    GET /clients/{id}                → Client
+#    GET /clients/{id}/documents      → Document[]
+#    GET /clients/{id}/relatives      → Relative[]
 #
-#  Решение GraphQL:
-#    — один запрос к /graphql
-#    — клиент запрашивает ровно те поля, которые нужны
-#    — сервер возвращает ровно то, что запрошено
+#  Проблема REST: чтобы получить клиента + документы + родственников
+#  в рамках одного сценария нужно 3 отдельных HTTP-запроса.
+#
+#  Решение GraphQL: documents и relatives становятся вложенными
+#  полями Client. Потребитель описывает нужную форму ответа —
+#  сервер возвращает ровно её за один запрос к /graphql.
 # ════════════════════════════════════════════════════════
 
-# ── Scalars ──────────────────────────────────────────────
-
-scalar Date       # ISO 8601: "2024-03-15"
-scalar DateTime   # ISO 8601 с временем
-scalar Upload     # бинарный файл (base64 или multipart)
-
-# ── Enums ────────────────────────────────────────────────
-
-enum Gender {
-  MALE
-  FEMALE
-}
-
-enum MaritalStatus {
-  SINGLE
-  MARRIED
-  DIVORCED
-  WIDOWED
-}
-
-enum ContactType {
-  PHONE
-  EMAIL
-  TELEGRAM
-  WHATSAPP
-}
-
-enum DocumentType {
-  PASSPORT_RF
-  PASSPORT_FOREIGN
-  DRIVER_LICENSE
-  VEHICLE_REGISTRATION   # СТС
-  VEHICLE_PASSPORT        # ПТС
-  SNILS
-  INN
-  BIRTH_CERTIFICATE
-}
-
-enum RelationType {
-  SPOUSE
-  PARENT
-  CHILD
-  SIBLING
-  OTHER
-}
-
-enum AddressType {
-  REGISTRATION   # адрес регистрации
-  ACTUAL         # фактический адрес проживания
-  POSTAL         # почтовый адрес
-}
-
-enum PolicyStatus {
-  ACTIVE
-  EXPIRED
-  CANCELLED
-}
-
-# ── Address ──────────────────────────────────────────────
-
-type Address {
-  type:       AddressType!
-  country:    String
-  region:     String        # субъект РФ
-  district:   String        # район
-  city:       String
-  locality:   String        # населённый пункт (если не город)
-  street:     String
-  building:   String
-  block:      String
-  apartment:  String
-  postCode:   String
-  fiasId:     String        # код ФИАС
-  kladrId:    String        # код КЛАДР
-  fullAddress: String       # отформатированная строка
-}
-
-# ── Contact ──────────────────────────────────────────────
-
-type Contact {
-  type:      ContactType!
-  value:     String!        # номер телефона или email
-  verified:  Boolean!
-  primary:   Boolean!
-  createdAt: DateTime
-}
+# ── Scalar ───────────────────────────────────────────────
+# Заменяем string-даты из Swagger на типизированный скаляр.
+# Формат: ISO 8601 ("2024-03-15"). Валидация на уровне схемы.
+scalar Date
 
 # ── Document ─────────────────────────────────────────────
-
+# Соответствует definitions/Document из Swagger.
+# string-поля issueDate / expiryDate → Date для явной типизации.
 type Document {
-  id:           ID!
-  type:         DocumentType!
-  series:       String
-  number:       String!
-  issuedBy:     String       # кем выдан
-  issuedDate:   Date
-  expiryDate:   Date
-  departmentCode: String     # код подразделения (паспорт)
-  verified:     Boolean!
+  id:         ID!
+  type:       String    # тип документа: "PASSPORT", "DRIVER_LICENSE", …
+  number:     String
+  issueDate:  Date
+  expiryDate: Date
 }
 
-# ── Driver License ───────────────────────────────────────
-
-type DriverLicense {
-  id:          ID!
-  series:      String
-  number:      String!
-  issuedDate:  Date
-  expiryDate:  Date
-  issuedBy:    String
-  categories:  [String!]!   # ["B", "C"]
-  country:     String
-  verified:    Boolean!
-}
-
-# ── Vehicle ──────────────────────────────────────────────
-
-type Vehicle {
-  id:                 ID!
-  brand:              String
-  model:              String
-  year:               Int
-  registrationNumber: String   # госномер (A000AA 77)
-  vin:                String
-  bodyNumber:         String
-  chassisNumber:      String
-  engineVolume:       Float
-  horsePower:         Int
-  fuelType:           String
-  color:              String
-  # СТС
-  stsCeries:          String
-  stsNumber:          String
-  # ПТС
-  ptsSeries:          String
-  ptsNumber:          String
-  ptsIssuedDate:      Date
-  # Диагностическая карта (ОСАГО)
-  diagnosticCardNumber: String
-  diagnosticCardExpiry: Date
-  # Владелец
-  ownerSince:         Date
-  ownerType:          String   # "OWNER" | "DRIVER"
-}
-
-# ── Relative / Beneficiary ───────────────────────────────
-
+# ── Relative ─────────────────────────────────────────────
+# Соответствует definitions/Relative из Swagger.
 type Relative {
-  id:          ID!
-  relation:    RelationType!
-  firstName:   String
-  lastName:    String
-  middleName:  String
-  birthDate:   Date
-  gender:      Gender
-  snils:       String
-  contacts:    [Contact!]
+  id:           ID!
+  relationType: String  # "SPOUSE", "PARENT", "CHILD", …
+  name:         String
+  age:          Int
 }
 
-# ── Financial / Payment ──────────────────────────────────
-
-type PaymentDetail {
-  id:            ID!
-  bankName:      String
-  bic:           String      # БИК
-  accountNumber: String
-  cardMasked:    String      # маскированный номер карты "****1234"
-  isDefault:     Boolean!
-}
-
-# ── Insurance Policy (краткая карточка) ──────────────────
-
-type Policy {
-  id:          ID!
-  type:        String        # "OSAGO" | "KASKO" | ...
-  number:      String
-  status:      PolicyStatus!
-  startDate:   Date
-  endDate:     Date
-  insurer:     String        # название СК
-}
-
-# ── Employment ───────────────────────────────────────────
-
-type Employment {
-  employer:    String
-  position:    String
-  inn:         String        # ИНН работодателя
-  phone:       String
-  startDate:   Date
-}
-
-# ── Client (root type) ───────────────────────────────────
-
+# ── Client ───────────────────────────────────────────────
+# Соответствует definitions/Client из Swagger,
+# расширен вложенными полями documents и relatives.
+#
+# В REST это три отдельных ресурса — в GraphQL они объединены
+# в одном типе. Потребитель запрашивает только нужные поля:
+# если documents не указан — резолвер GET /documents не вызывается.
 type Client {
-  id:            ID!
+  id:        ID!
+  name:      String
+  age:       Int
 
-  # Персональные данные
-  firstName:     String
-  lastName:      String
-  middleName:    String
-  birthDate:     Date
-  gender:        Gender
-  maritalStatus: MaritalStatus
-  citizenship:   String
-
-  # ИНН / СНИЛС
-  inn:           String
-  snils:         String
-
-  # Контакты
-  contacts:      [Contact!]
-
-  # Документы
-  documents:     [Document!]
-
-  # Водительское удостоверение
-  driverLicenses: [DriverLicense!]
-
-  # Транспортные средства (для ОСАГО/КАСКО)
-  vehicles:       [Vehicle!]
-
-  # Адреса
-  addresses:      [Address!]
-
-  # Родственники / выгодоприобретатели
-  relatives:      [Relative!]
-
-  # Занятость
-  employment:     Employment
-
-  # Платёжные реквизиты
-  paymentDetails: [PaymentDetail!]
-
-  # Страховая история (краткая)
-  policies:       [Policy!]
-
-  # Метаданные
-  createdAt:      DateTime
-  updatedAt:      DateTime
-}
-
-# ── Input types (mutations) ──────────────────────────────
-
-input ContactInput {
-  type:    ContactType!
-  value:   String!
-  primary: Boolean
-}
-
-input DocumentInput {
-  type:          DocumentType!
-  series:        String
-  number:        String!
-  issuedBy:      String
-  issuedDate:    Date
-  expiryDate:    Date
-  departmentCode: String
-}
-
-input VehicleInput {
-  brand:              String
-  model:              String
-  year:               Int
-  registrationNumber: String
-  vin:                String
-  stsCeries:          String
-  stsNumber:          String
-  diagnosticCardNumber: String
-  diagnosticCardExpiry: Date
-}
-
-input AddressInput {
-  type:       AddressType!
-  region:     String
-  city:       String
-  street:     String
-  building:   String
-  apartment:  String
-  postCode:   String
-  fiasId:     String
+  # Вложенные коллекции — соответствуют двум REST-эндпоинтам.
+  # Запрашиваются только если явно указаны в запросе.
+  documents: [Document!]
+  relatives: [Relative!]
 }
 
 # ── Query ────────────────────────────────────────────────
-
 type Query {
-  # Получить клиента по ID
-  # Потребитель выбирает только нужные поля — сервер не отдаёт лишнего.
+  # Единственная точка входа — заменяет все три GET-эндпоинта.
+  # Потребитель выбирает нужный набор полей в теле запроса.
   client(id: ID!): Client
-
-  # Поиск клиентов (для административного интерфейса)
-  clients(
-    firstName:  String
-    lastName:   String
-    phone:      String
-    passportNumber: String
-    limit:      Int = 20
-    offset:     Int = 0
-  ): ClientConnection!
-}
-
-type ClientConnection {
-  nodes:      [Client!]!
-  totalCount: Int!
-}
-
-# ── Mutation ─────────────────────────────────────────────
-
-type Mutation {
-  # Обновить контакты
-  upsertContacts(clientId: ID!, contacts: [ContactInput!]!): [Contact!]!
-
-  # Добавить / обновить документ
-  upsertDocument(clientId: ID!, document: DocumentInput!): Document!
-
-  # Добавить / обновить ТС
-  upsertVehicle(clientId: ID!, vehicle: VehicleInput!): Vehicle!
-
-  # Обновить адрес
-  upsertAddress(clientId: ID!, address: AddressInput!): Address!
 }

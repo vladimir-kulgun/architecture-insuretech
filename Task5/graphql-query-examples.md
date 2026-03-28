@@ -1,109 +1,40 @@
-# GraphQL Query Examples — client-info
+# GraphQL — примеры запросов
 
-Каждый сценарий делает **один запрос** к `/graphql`
-и получает **ровно те поля**, которые нужны.
-Ни поля не дублируются, ни не приходит лишних данных.
+Все примеры делают **один запрос** к `POST /graphql`
+вместо нескольких `GET`-вызовов к разным REST-ресурсам.
 
 ---
 
-## Сценарий 1 — Оформление полиса ОСАГО
+## Сценарий 1 — нужны все данные клиента
 
-**Потребитель:** web-app (форма заявки ОСАГО)
+Например: андеррайтинг перед оформлением полиса.
 
-**Нужно:** ФИО + дата рождения + паспорт + ВУ + ТС + контакт
+**REST: 3 последовательных запроса**
+```
+GET /clients/42
+GET /clients/42/documents
+GET /clients/42/relatives
+```
 
+**GraphQL: 1 запрос**
 ```graphql
-query OsagoApplication($clientId: ID!) {
-  client(id: $clientId) {
-    firstName
-    lastName
-    middleName
-    birthDate
-    inn
-
-    contacts {
+query FullClientProfile($id: ID!) {
+  client(id: $id) {
+    id
+    name
+    age
+    documents {
+      id
       type
-      value
-      primary
-    }
-
-    documents(type: PASSPORT_RF) {
-      series
       number
-      issuedBy
-      issuedDate
-      departmentCode
-    }
-
-    driverLicenses {
-      series
-      number
-      issuedDate
+      issueDate
       expiryDate
-      categories
     }
-
-    vehicles {
-      brand
-      model
-      year
-      registrationNumber
-      vin
-      stsCeries
-      stsNumber
-      diagnosticCardNumber
-      diagnosticCardExpiry
-    }
-  }
-}
-```
-
-**REST-эквивалент (до GraphQL):** 5 отдельных HTTP-запросов:
-`GET /clients/{id}`, `/contacts`, `/documents/passport`, `/driver-licenses`, `/vehicles`
-
----
-
-## Сценарий 2 — Уведомление об истечении полиса
-
-**Потребитель:** core-app (отправка SMS/email)
-
-**Нужно:** только контактные данные
-
-```graphql
-query ClientContacts($clientId: ID!) {
-  client(id: $clientId) {
-    firstName
-    contacts {
-      type
-      value
-      primary
-    }
-  }
-}
-```
-
-**REST-эквивалент:** 2 запроса: `GET /clients/{id}` + `GET /clients/{id}/contacts`
-
----
-
-## Сценарий 3 — Взаиморасчёты с СК (ins-comp-settlement)
-
-**Потребитель:** ins-comp-settlement через core-app
-
-**Нужно:** ФИО + СНИЛС + ИНН + платёжные реквизиты
-
-```graphql
-query SettlementClientData($clientId: ID!) {
-  client(id: $clientId) {
-    firstName
-    lastName
-    middleName
-    snils
-    inn
-    paymentDetails {
-      bankName
-      bic
-      accountNumber
+    relatives {
+      id
+      relationType
+      name
+      age
     }
   }
 }
@@ -111,109 +42,99 @@ query SettlementClientData($clientId: ID!) {
 
 ---
 
-## Сценарий 4 — Страховая история клиента
+## Сценарий 2 — нужны только базовые данные клиента
 
-**Потребитель:** web-app (личный кабинет)
+Например: отобразить имя и возраст в шапке личного кабинета.
 
-**Нужно:** активные полисы + транспортные средства
+**REST: 1 запрос** (здесь REST не хуже)
+```
+GET /clients/42
+```
 
+**GraphQL: 1 запрос, только нужные поля**
 ```graphql
-query ClientDashboard($clientId: ID!) {
-  client(id: $clientId) {
-    firstName
-    lastName
+query ClientHeader($id: ID!) {
+  client(id: $id) {
+    name
+    age
+  }
+}
+```
 
-    vehicles {
-      registrationNumber
-      brand
-      model
-      year
-    }
+Сервер не вызывает резолверы `documents` и `relatives` —
+избыточной работы нет.
 
-    policies {
+---
+
+## Сценарий 3 — нужны клиент + только документы (без родственников)
+
+Например: проверка документов при выдаче полиса.
+
+**REST: 2 запроса**
+```
+GET /clients/42
+GET /clients/42/documents
+```
+
+**GraphQL: 1 запрос**
+```graphql
+query ClientWithDocuments($id: ID!) {
+  client(id: $id) {
+    id
+    name
+    documents {
       type
       number
-      status
-      startDate
-      endDate
-      insurer
+      expiryDate
     }
   }
 }
 ```
 
----
-
-## Сценарий 5 — Проверка родственников (выгодоприобретатели)
-
-**Потребитель:** core-app (андеррайтинг)
-
-**Нужно:** список родственников с контактами
-
-```graphql
-query ClientRelatives($clientId: ID!) {
-  client(id: $clientId) {
-    relatives {
-      relation
-      firstName
-      lastName
-      birthDate
-      contacts {
-        type
-        value
-      }
-    }
-  }
-}
-```
+Поле `relatives` не указано → резолвер `GET /relatives` не вызывается.
 
 ---
 
-## Сравнение нагрузки: REST vs GraphQL
+## Сводная таблица: REST vs GraphQL
 
 | Сценарий | Запросов (REST) | Запросов (GraphQL) |
 |---|---|---|
-| Оформление ОСАГО | 5 | **1** |
-| Уведомление | 2 | **1** |
-| Взаиморасчёты | 3 | **1** |
-| Личный кабинет | 3 | **1** |
-| Выгодоприобретатели | 2 | **1** |
-| **Итого RPS** | **15** | **5** |
+| Полный профиль (клиент + документы + родственники) | 3 | **1** |
+| Только клиент | 1 | 1 |
+| Клиент + документы | 2 | **1** |
+| Клиент + родственники | 2 | **1** |
 
-→ Снижение RPS на client-info примерно в **3× в среднем по сценариям**.
-
----
-
-## Обработка N+1 — DataLoader
-
-Если несколько объектов запрашивают поле `vehicles` или `relatives` для разных клиентов,
-наивная реализация выполнит по одному SQL-запросу на каждого клиента (N+1).
-
-Решение — **DataLoader** (батчинг запросов):
-
-```
-1-й тик event loop: GraphQL резолвит 3 клиентов, собирает IDs [1, 2, 3]
-DataLoader          : SELECT * FROM vehicles WHERE client_id IN (1, 2, 3)
-                      → возвращает результат каждому резолверу
-```
-
-Вместо 3 SQL-запросов — один батч-запрос. Применяется для:
-- `vehicles`, `documents`, `driverLicenses`
-- `relatives`, `contacts`, `paymentDetails`
-- `policies` (при запросе из нескольких узлов)
+При N сценариях в рамках одной сессии пользователя GraphQL
+даёт снижение числа запросов к `client-info` примерно вдвое.
 
 ---
 
-## Кэширование
+## Как GraphQL знает, когда не вызывать резолвер
 
-GraphQL усложняет HTTP-кэширование (всё идёт через POST /graphql).
-Стратегия для client-info:
+Каждое вложенное поле (`documents`, `relatives`) имеет собственный
+**field resolver**. Если поле не указано в запросе, его резолвер
+не выполняется — сервер не делает запрос к базе данных или
+вызов к внутреннему REST-эндпоинту.
 
-| Слой | Механизм | TTL |
-|---|---|---|
-| Поле `client(id)` | **Persisted Queries** + CDN cache по hash | 60 сек |
-| Контакты / документы | Response cache в Apollo Server (Redis) | 30 сек |
-| ТС, адреса | Response cache | 5 мин |
-| Мутации | no-cache | — |
+```
+Запрос: { client { name } }
+  → resolver: Client.name   ✓  (выполняется)
+  → resolver: Client.documents  ✗  (не вызывается)
+  → resolver: Client.relatives  ✗  (не вызывается)
+```
 
-Persisted Queries позволяют использовать GET-запросы с `?hash=…` → CDN кэширует по URL.
+---
+
+## Маппинг REST → GraphQL резолверов
+
+Каждый резолвер внутри повторно использует логику
+существующего REST-обработчика:
+
+| GraphQL-поле | Источник данных |
+|---|---|
+| `Query.client` | `GET /clients/{id}` |
+| `Client.documents` | `GET /clients/{id}/documents` |
+| `Client.relatives` | `GET /clients/{id}/relatives` |
+
+Это упрощает миграцию: существующие REST-сервисы не меняются,
+GraphQL-слой добавляется поверх как агрегирующая обёртка.
