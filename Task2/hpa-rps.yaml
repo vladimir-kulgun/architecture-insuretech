@@ -1,0 +1,77 @@
+---
+# HorizontalPodAutoscaler — масштабирование по количеству запросов в секунду (RPS).
+#
+# Источник метрики:
+#   1. Приложение экспортирует http_requests_total на /metrics (Prometheus format)
+#   2. Prometheus собирает метрику через ServiceMonitor (servicemonitor.yaml)
+#   3. prometheus-adapter вычисляет rate(http_requests_total[2m])
+#      и публикует её как http_requests_per_second в Custom Metrics API
+#   4. HPA читает метрику через custom.metrics.k8s.io/v1beta1
+#
+# Проверка доступности метрики:
+#   kubectl get --raw \
+#     "/apis/custom.metrics.k8s.io/v1beta1/namespaces/insuretech/pods/*/http_requests_per_second"
+#
+# Установка зависимостей:
+#   helm upgrade --install prometheus-adapter prometheus-community/prometheus-adapter \
+#     --namespace monitoring \
+#     -f prometheus-adapter-values.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: insuretech-app-hpa
+  namespace: insuretech
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: insuretech-app
+
+  minReplicas: 1
+  maxReplicas: 10
+
+  metrics:
+  # Кастомная метрика: запросов в секунду на под
+  # Источник: rate(http_requests_total[2m]) → prometheus-adapter → Custom Metrics API
+  #
+  # Расчёт количества реплик:
+  #   desired_replicas = ceil(total_rps / averageValue)
+  #
+  #   Нагрузка   | Реплики
+  #   -----------|---------
+  #   < 10 RPS   | 1 (minReplicas)
+  #     30 RPS   | 3
+  #     50 RPS   | 5
+  #    100 RPS   | 10 (maxReplicas)
+  - type: Pods
+    pods:
+      metric:
+        name: http_requests_per_second
+      target:
+        type: AverageValue
+        averageValue: "10"    # не более 10 req/s на один под
+
+  behavior:
+    scaleUp:
+      # Не реагировать на всплески короче 60 секунд
+      stabilizationWindowSeconds: 60
+      policies:
+      # Удвоение подов каждые 60 секунд — быстрый рост при пиках
+      - type: Percent
+        value: 100
+        periodSeconds: 60
+      # Но не более 4 подов за раз — защита от overshooting
+      - type: Pods
+        value: 4
+        periodSeconds: 60
+      selectPolicy: Max   # применяем более агрессивную политику
+
+    scaleDown:
+      # Ждать 5 минут перед уменьшением — защита от флаппинга
+      stabilizationWindowSeconds: 300
+      policies:
+      # Убирать не более 1 пода каждые 2 минуты — плавное уменьшение
+      - type: Pods
+        value: 1
+        periodSeconds: 120
+      selectPolicy: Min
