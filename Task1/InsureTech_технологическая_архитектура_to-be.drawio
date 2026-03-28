@@ -333,12 +333,60 @@
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
 
+        <!-- ===== HEALTH CHECKS: ALB → Backends ===== -->
+        <!-- ALB health check to AZ1 namespace -->
+        <mxCell id="hc-alb-az1" value="HC: GET /healthz&#xa;every 10s | timeout 5s | threshold 2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#00AA00;strokeWidth=2;fontColor=#00AA00;fontSize=9;" edge="1" source="alb-grp" target="ns1-grp" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="350" y="560"/>
+              <mxPoint x="220" y="560"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- ALB health check to AZ2 namespace -->
+        <mxCell id="hc-alb-az2" value="HC: GET /healthz&#xa;every 10s | timeout 5s | threshold 2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#00AA00;strokeWidth=2;fontColor=#00AA00;fontSize=9;" edge="1" source="alb-grp" target="ns2-grp" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="650" y="560"/>
+              <mxPoint x="790" y="560"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ===== HEALTH CHECKS: K8s Probes — AZ1 ===== -->
+        <mxCell id="probe-az1" value="🔴 Liveness Probe: GET /health/live (fail → restart pod)&#xa;🟡 Readiness Probe: GET /health/ready (fail → remove from Endpoints)&#xa;🔵 Startup Probe: GET /health/live (protects slow start)" style="text;html=1;strokeColor=#82b366;fillColor=#d5e8d4;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;rounded=1;fontSize=9;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="100" y="920" width="420" height="52" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== HEALTH CHECKS: K8s Probes — AZ2 ===== -->
+        <mxCell id="probe-az2" value="🔴 Liveness Probe: GET /health/live (fail → restart pod)&#xa;🟡 Readiness Probe: GET /health/ready (fail → remove from Endpoints)&#xa;🔵 Startup Probe: GET /health/live (protects slow start)" style="text;html=1;strokeColor=#82b366;fillColor=#d5e8d4;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;rounded=1;fontSize=9;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="590" y="920" width="420" height="52" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== HEALTH CHECKS: PostgreSQL (Patroni) ===== -->
+        <mxCell id="hc-pg" value="✓ HC: Patroni health API (YC Managed)&#xa;Failover: master недоступен &gt;30с → sync replica → new master&#xa;RPO = 0 (sync replication)" style="text;html=1;strokeColor=#b85450;fillColor=#f8cecc;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;rounded=1;fontSize=9;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="330" y="1430" width="520" height="42" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== HEALTH CHECKS: Redis ===== -->
+        <mxCell id="hc-redis" value="✓ HC: PING (YC Managed Redis)&#xa;Failover: автоматический (Sentinel mode)" style="text;html=1;strokeColor=#b85450;fillColor=#f8cecc;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;rounded=1;fontSize=9;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1430" width="240" height="42" as="geometry"/>
+        </mxCell>
+
         <!-- ===== COMMENT: K8s deployment decision ===== -->
         <mxCell id="k8s-comment-box" value="&lt;b&gt;💡 Решение: один растянутый кластер (stretched cluster)&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Почему не два независимых кластера:&lt;/b&gt;&lt;br&gt;• Оба AZ в одном регионе YC (ru-central1) — latency &amp;lt; 2 мс, etcd работает стабильно&lt;br&gt;• Нативный PodAntiAffinity распределяет поды по зонам автоматически&lt;br&gt;• При отказе AZ1 K8s scheduler сам перемещает поды в AZ2 — не нужны внешние инструменты&lt;br&gt;• Один CI/CD pipeline, один kubectl-контекст — меньше операционной нагрузки&lt;br&gt;• Yandex Managed K8s управляет control plane с SLA 99.95%&lt;br&gt;&lt;br&gt;&lt;b&gt;Когда выбрать два независимых кластера:&lt;/b&gt;&lt;br&gt;• Мультирегиональный деплой (Москва + Новосибирск) — высокая latency для etcd&lt;br&gt;• Требования регулятора к полной изоляции площадок&lt;br&gt;&lt;br&gt;&lt;b&gt;Конфигурация:&lt;/b&gt; один кластер, две Node Group (по одной в каждой AZ).&lt;br&gt;PodAntiAffinity: topologyKey=topology.kubernetes.io/zone" style="text;html=1;strokeColor=#6c8ebf;fillColor=#dae8fc;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=8;spacingBottom=8;rounded=1;fontSize=11;whiteSpace=wrap;" vertex="1" parent="1">
           <mxGeometry x="1100" y="400" width="380" height="290" as="geometry"/>
         </mxCell>
         <!-- Arrow from comment to K8s cluster -->
         <mxCell id="k8s-comment-edge" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#6c8ebf;exitX=0;exitY=0.5;exitDx=0;exitDy=0;" edge="1" source="k8s-comment-box" target="k8s-cluster-grp" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== COMMENT: Load Balancing approach ===== -->
+        <mxCell id="lb-comment-box" value="&lt;b&gt;⚖️ Балансировка нагрузки — слои&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;1. CDN (географический)&lt;/b&gt;&lt;br&gt;Edge-узлы по всей РФ. Статика отдаётся с ближайшей точки присутствия. Динамика проксируется на ALB.&lt;br&gt;&lt;br&gt;&lt;b&gt;2. Yandex API Gateway (B2B)&lt;/b&gt;&lt;br&gt;Rate limiting 20 RPS/партнёр. Аутентификация по API key. Роутинг на ALB.&lt;br&gt;&lt;br&gt;&lt;b&gt;3. Yandex ALB (L7, входящий трафик)&lt;/b&gt;&lt;br&gt;Round-robin по здоровым бэкендам в обоих AZ. Cross-AZ: при падении AZ1 весь трафик → AZ2 (HC определяет за 20с). Алгоритм: least connections.&lt;br&gt;&lt;br&gt;&lt;b&gt;4. K8s Service (внутренний, L4)&lt;/b&gt;&lt;br&gt;kube-proxy: round-robin по Endpoints. Readiness Probe управляет составом Endpoints — нездоровый под автоматически исключается.&lt;br&gt;&lt;br&gt;&lt;b&gt;Легенда health checks:&lt;/b&gt;&lt;br&gt;——→ трафик (сплошная)&lt;br&gt;- - → health check (зелёная пунктирная)&lt;br&gt;🔴 Liveness: fail → рестарт пода&lt;br&gt;🟡 Readiness: fail → исключить из Endpoints&lt;br&gt;🔵 Startup: защита медленного старта" style="text;html=1;strokeColor=#d6b656;fillColor=#fff2cc;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=8;spacingBottom=8;rounded=1;fontSize=11;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="720" width="380" height="420" as="geometry"/>
+        </mxCell>
+        <mxCell id="lb-comment-edge" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#d6b656;exitX=0;exitY=0.3;exitDx=0;exitDy=0;" edge="1" source="lb-comment-box" target="alb-grp" parent="1">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
 
