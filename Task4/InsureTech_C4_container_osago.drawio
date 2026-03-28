@@ -186,7 +186,7 @@
         </object>
 
         <!-- InsureTech Web → core-app [REST] -->
-        <object placeholders="1" c4Type="Relationship" c4Technology="REST" c4Description="Тарифы, заявки, ОСАГО форма" label="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;%c4Description%&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;text-align:center&quot;&gt;[%c4Technology%]&lt;/div&gt;" id="edge-web-coreapp">
+        <object placeholders="1" c4Type="Relationship" c4Technology="REST" c4Description="POST /osago/applications&#xa;→ 201 {application_id}&#xa;(подача ОСАГО-заявки)" label="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;%c4Description%&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;text-align:center&quot;&gt;[%c4Technology%]&lt;/div&gt;" id="edge-web-coreapp">
           <mxCell style="endArrow=blockThin;html=1;fontSize=10;fontColor=#404040;strokeWidth=1;endFill=1;strokeColor=#828282;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="web-app" target="core-app">
             <mxGeometry relative="1" as="geometry">
               <Array as="points">
