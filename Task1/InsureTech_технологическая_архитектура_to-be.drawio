@@ -433,6 +433,19 @@
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
 
+        <!-- ===== COMMENT: Sharding decision ===== -->
+        <mxCell id="shard-comment" value="&lt;b&gt;🔀 Шардирование БД: не применяем&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Почему не нужно сейчас:&lt;/b&gt;&lt;br&gt;• Объём данных: 50 GB — помещается в RAM одного узла&lt;br&gt;• Write load: 10 RPS — PostgreSQL обрабатывает тысячи RPS&lt;br&gt;• Read load: снято read replica (горизонтальное масштабирование чтения)&lt;br&gt;• Шардирование исключает cross-shard транзакции и усложняет JOIN&lt;br&gt;&lt;br&gt;&lt;b&gt;Вместо шардирования применяем:&lt;/b&gt;&lt;br&gt;Декларативное партиционирование PostgreSQL&lt;br&gt;(PARTITION BY RANGE/LIST — нативно, без доп. слоёв)&lt;br&gt;• policy_applications → партиции по месяцам (created_at)&lt;br&gt;• Ускоряет запросы, VACUUM, удаление старых данных&lt;br&gt;• Работает прозрачно для приложения&lt;br&gt;&lt;br&gt;&lt;b&gt;Триггеры для пересмотра:&lt;/b&gt;&lt;br&gt;• Объём &amp;gt; 5 TB&lt;br&gt;• Write throughput &amp;gt; 10 000 RPS стабильно&lt;br&gt;• Geo-compliance (данные регионов нельзя хранить вместе)" style="text;html=1;strokeColor=#9673a6;fillColor=#e1d5e7;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=8;spacingBottom=8;rounded=1;fontSize=11;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="1720" width="380" height="320" as="geometry"/>
+        </mxCell>
+        <mxCell id="shard-comment-edge" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#9673a6;exitX=0;exitY=0.2;exitDx=0;exitDy=0;" edge="1" source="shard-comment" target="pg-master-grp" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Partitioning badge on PostgreSQL master -->
+        <mxCell id="partition-badge" value="Партиционирование: PARTITION BY RANGE (created_at)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=9;align=center;" vertex="1" parent="1">
+          <mxGeometry x="330" y="1235" width="560" height="18" as="geometry"/>
+        </mxCell>
+
         <!-- ===== COMMENT: K8s deployment decision ===== -->
         <mxCell id="k8s-comment-box" value="&lt;b&gt;💡 Решение: один растянутый кластер (stretched cluster)&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Почему не два независимых кластера:&lt;/b&gt;&lt;br&gt;• Оба AZ в одном регионе YC (ru-central1) — latency &amp;lt; 2 мс, etcd работает стабильно&lt;br&gt;• Нативный PodAntiAffinity распределяет поды по зонам автоматически&lt;br&gt;• При отказе AZ1 K8s scheduler сам перемещает поды в AZ2 — не нужны внешние инструменты&lt;br&gt;• Один CI/CD pipeline, один kubectl-контекст — меньше операционной нагрузки&lt;br&gt;• Yandex Managed K8s управляет control plane с SLA 99.95%&lt;br&gt;&lt;br&gt;&lt;b&gt;Когда выбрать два независимых кластера:&lt;/b&gt;&lt;br&gt;• Мультирегиональный деплой (Москва + Новосибирск) — высокая latency для etcd&lt;br&gt;• Требования регулятора к полной изоляции площадок&lt;br&gt;&lt;br&gt;&lt;b&gt;Конфигурация:&lt;/b&gt; один кластер, две Node Group (по одной в каждой AZ).&lt;br&gt;PodAntiAffinity: topologyKey=topology.kubernetes.io/zone" style="text;html=1;strokeColor=#6c8ebf;fillColor=#dae8fc;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=8;spacingBottom=8;rounded=1;fontSize=11;whiteSpace=wrap;" vertex="1" parent="1">
           <mxGeometry x="1100" y="400" width="380" height="290" as="geometry"/>
